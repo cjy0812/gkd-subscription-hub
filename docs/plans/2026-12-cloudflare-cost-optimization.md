@@ -18,14 +18,14 @@
 
 ### 优先级
 
-| 优先级 | 方向 | 当前判断 | 主要收益假设 |
-|---|---|---|---|
-| P0 | Static Assets Worker-first 路由 | 源码与官方行为已确认；流量构成未测 | 让静态资源绕过 Worker，减少 Worker invocation |
-| P1 | Observability 采样与脱敏 | 当前配置和账户状态已读取；日用量未取得 | 避免 Free 日限额造成日志/Trace 停采，降低遥测数据量 |
-| P1 | HTTP 缓存与条件请求 | 已确认部分响应头和 Cache API；边缘命中率未证实 | 减少 Worker CPU、上游读取、R2 GET 与解压 |
-| P2 | KV / D1 / R2 读取热路径 | 已定位部分读路径；使用量未测 | 减少重复 KV/D1 读、R2 操作和无效扫描 |
-| P3 | R2 统一分块存储 PoC | 已有 ADR；实现与 ROI 尚未完成 | 复用跨版本重复块，降低物理存储，但可能增加请求和计算成本 |
-| P3 | 其他实验性能力 | 未证实存在正 ROI | 仅在指标指出瓶颈后研究 |
+| 优先级 | 方向                            | 当前判断                                       | 主要收益假设                                             |
+| ------ | ------------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
+| P0     | Static Assets Worker-first 路由 | 源码与官方行为已确认；流量构成未测             | 让静态资源绕过 Worker，减少 Worker invocation            |
+| P1     | Observability 采样与脱敏        | 当前配置和账户状态已读取；日用量未取得         | 避免 Free 日限额造成日志/Trace 停采，降低遥测数据量      |
+| P1     | HTTP 缓存与条件请求             | 已确认部分响应头和 Cache API；边缘命中率未证实 | 减少 Worker CPU、上游读取、R2 GET 与解压                 |
+| P2     | KV / D1 / R2 读取热路径         | 已定位部分读路径；使用量未测                   | 减少重复 KV/D1 读、R2 操作和无效扫描                     |
+| P3     | R2 统一分块存储 PoC             | 已有 ADR；实现与 ROI 尚未完成                  | 复用跨版本重复块，降低物理存储，但可能增加请求和计算成本 |
+| P3     | 其他实验性能力                  | 未证实存在正 ROI                               | 仅在指标指出瓶颈后研究                                   |
 
 ## 2. Goals / Non-Goals
 
@@ -52,18 +52,18 @@
 
 ### 3.1 仓库和运行架构
 
-| 项目 | 已确认事实 | 证据位置 |
-|---|---|---|
-| Worker 入口 | 单一 Worker 处理门户、管理 API、Webhook、订阅分发及 Cron | `src/index.ts` |
-| 静态资产 | 目录为 `apps/admin/dist`，绑定 `ASSETS`，SPA fallback 开启 | `wrangler.jsonc` |
-| Worker-first | `assets.run_worker_first = true` | `wrangler.jsonc` |
-| Admin 构建路径 | Vite base 为 `/admin/`；页面路由使用根路径 history | `apps/admin/vite.config.ts`、`apps/admin/src/router.ts` |
-| Cron | 每 6 小时运行 | `wrangler.jsonc`、`src/index.ts` |
-| 普通订阅文件 | 每次请求先读取项目索引；上游 Provider fetch 设置 `cacheEverything: true`、`cacheTtl: 60`；对外响应设置约 60 秒缓存头 | `src/routes/subscription.ts`、`src/services/providers.ts` |
-| 目录与预览 | 目录页使用 `no-store`；Markdown HTML 预览为 60 秒；预览 SPA 使用 `no-store` | `src/routes/subscription.ts` |
-| 历史版本 | D1 查找版本、R2 存储 Gzip 完整对象、SHA-256 校验；Worker Cache API 是可失败的优化层 | `src/routes/subscription.ts`、`src/services/version-history.ts`、`src/storage/versions.ts` |
-| 历史预算 | D1 维护归档容量与每日 R2 读写预算；当前迁移默认归档容量为 512 MiB，每日新对象上限 200、R2 GET 预算 20,000、R2 PUT 预算 200 | `migrations/0001_create_subscription_archive.sql`、`src/storage/versions.ts` |
-| R2 访问边界 | 归档 Bucket 保持私有；现有归档读取必须通过 Worker | `AGENTS.md`、`docs/engineering/architecture-overview.md`、ADR 0001 |
+| 项目           | 已确认事实                                                                                                                 | 证据位置                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Worker 入口    | 单一 Worker 处理门户、管理 API、Webhook、订阅分发及 Cron                                                                   | `src/index.ts`                                                                             |
+| 静态资产       | 目录为 `apps/admin/dist`，绑定 `ASSETS`，SPA fallback 开启                                                                 | `wrangler.jsonc`                                                                           |
+| Worker-first   | `assets.run_worker_first = true`                                                                                           | `wrangler.jsonc`                                                                           |
+| Admin 构建路径 | Vite base 为 `/admin/`；页面路由使用根路径 history                                                                         | `apps/admin/vite.config.ts`、`apps/admin/src/router.ts`                                    |
+| Cron           | 每 6 小时运行                                                                                                              | `wrangler.jsonc`、`src/index.ts`                                                           |
+| 普通订阅文件   | 每次请求先读取项目索引；上游 Provider fetch 设置 `cacheEverything: true`、`cacheTtl: 60`；对外响应设置约 60 秒缓存头       | `src/routes/subscription.ts`、`src/services/providers.ts`                                  |
+| 目录与预览     | 目录页使用 `no-store`；Markdown HTML 预览为 60 秒；预览 SPA 使用 `no-store`                                                | `src/routes/subscription.ts`                                                               |
+| 历史版本       | D1 查找版本、R2 存储 Gzip 完整对象、SHA-256 校验；Worker Cache API 是可失败的优化层                                        | `src/routes/subscription.ts`、`src/services/version-history.ts`、`src/storage/versions.ts` |
+| 历史预算       | D1 维护归档容量与每日 R2 读写预算；当前迁移默认归档容量为 512 MiB，每日新对象上限 200、R2 GET 预算 20,000、R2 PUT 预算 200 | `migrations/0001_create_subscription_archive.sql`、`src/storage/versions.ts`               |
+| R2 访问边界    | 归档 Bucket 保持私有；现有归档读取必须通过 Worker                                                                          | `AGENTS.md`、`docs/engineering/architecture-overview.md`、ADR 0001                         |
 
 ### 3.2 Cloudflare 账户只读状态
 
@@ -130,6 +130,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 **目标**：先知道花费在哪里，防止优化错误瓶颈。
 
 **范围**
+
 - 读取最近 7 天和 30 天的 Worker invocations、CPU、成功/错误和请求分布。
 - 分析静态资源请求、Admin 导航、订阅文件、历史版本、公共 API、Webhook、Cron 的占比。
 - 读取 Workers Observability 实际摄入字节及日限额使用情况。
@@ -137,6 +138,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 - 对已有日志与 Traces 做查询，识别最常触发的路由、较高 CPU 操作、重复 KV/D1 读取及 R2 访问。
 
 **验收**
+
 - [ ] 输出带时间范围、账号/资源、数据单位和查询口径的基线报告。
 - [ ] 分开记录免费额度内用量与可能产生费用的超额用量。
 - [ ] 能按路由/请求类型归因主要 Worker invocation。
@@ -149,6 +151,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 **目标**：在不改变应用语义的前提下，让确定的静态文件请求直接命中 Workers Static Assets。
 
 **当前依据**
+
 - Wrangler 将 `run_worker_first` 设置为 true，当前配置下每个请求都先调用 Worker。
 - Admin 的 Vite base 为 `/admin/`；构建产物包含 Vite assets 和 public/provider-logos。
 - Worker 仍负责数字订阅路由、API、Webhook、兼容订阅入口和 Admin SPA 路由映射。
@@ -175,12 +178,14 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 - [ ] Preview 与 Production 的资源绑定、访问凭据和数据资源隔离不变。
 
 **成本对照**
+
 - 对同一浏览器操作流量采集优化前后 Worker invocation，重点看 JS/CSS/图片/字体请求是否从 Worker invocation 转为 Static Asset。
 - 归一化为每 1,000 次 Admin 页面访问和每 1,000 次门户访问的 Worker invocation。
 - 对比 TTFB、LCP（可用时）、失败率、缓存命中、部署版本错配错误。
 - 若静态文件占比过低或路由复杂度超过节省收益，停止该实验并保留现状。
 
 **风险与回滚**
+
 - 风险：SPA fallback 或 Worker-first 路由遗漏导致管理页、API、数字订阅或未知路径行为改变。
 - 回滚：恢复原来的 `run_worker_first: true`，重新部署需另行授权；不得在本 Plan 中自动部署。
 
@@ -191,6 +196,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 **目标**：让诊断数据量匹配排障需求，避免 100% 遥测在 Free 每日额度上限下造成后续停采，同时减少日志中的不必要敏感查询信息。
 
 **候选配置**
+
 - 对 Logs 与 Traces 分别测试采样，不把根采样率与子项采样率混淆。
 - 起始实验候选：Logs 25%、Traces 5%；若数据量仍接近日额度或错误样本不足，再根据指标调整。比例不是预先批准的生产目标。
 - 评估开启 query-string redaction，避免 URL 查询参数进入日志/Trace。先确认业务排障不依赖查询参数内容；不把脱敏等同于删除应用请求中的查询串。
@@ -198,6 +204,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 - 保留结构化错误日志和明确的业务事件；不要为降低遥测数据量而吞掉异常。
 
 **验收**
+
 - [ ] 至少覆盖连续 72 小时和一次高流量/定时 Cron 周期。
 - [ ] 日摄入量留有明确安全余量，不在 UTC 日界线前触发 Free 上限停采。
 - [ ] 关键错误类型、异常率、超时、R2/D1/KV 失败仍可诊断。
@@ -211,12 +218,14 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 **目标**：在保持更新及时性、ETag 正确性和订阅原始字节一致的前提下，减少 Worker CPU、Provider 请求、R2 GET 和重复解压。
 
 **当前发现**
+
 - 普通文件对外返回约 60 秒 Cache-Control；Provider fetch 使用 60 秒 Cloudflare Cache 子请求选项。
 - 历史版本有 SHA-256 ETag、304 和一年 immutable Cache-Control；历史 Worker Cache API 查询发生在 Worker 已运行且 D1/KV 版本定位之后。
 - 目录和 SPA Preview 目前为 no-store。
 - 仅观察到响应头不能证明最终 Cloudflare CDN 已缓存 Worker 响应；必须通过 Cache Analytics/真实响应验证。
 
 **实验顺序**
+
 1. 先确认浏览器、共享缓存、Cloudflare Cache Rules、Workers Cache API 的实际缓存边界与命中情况。
 2. 对不可变历史 URL 验证 ETag、304、immutable 路径、Cache API 命中和 R2 读取预算的关系；不得放宽 SHA-256 校验。
 3. 对当前订阅文件验证上游固定 Commit/Blob 内容、ETag 转发、60 秒缓存与上游更新传播窗口；只有确认内容寻址稳定、更新语义明确后，才测试更长 TTL。
@@ -224,6 +233,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 5. 对 `Vary: Accept` 与 Fetch Metadata 内容协商进行组合测试，防止 HTML 预览与原始 JSON5 响应串缓存。
 
 **候选测试梯度**
+
 - 普通文件：60 秒基线 → 120 秒 → 300 秒。
 - 目录页：no-store 基线 → 基于版本/索引版本的 30–60 秒候选。
 - 历史版本：保持 immutable 与内容 SHA 不变，重点验证边缘命中、Worker Cache 命中和 R2 读取次数，不随意改变一年缓存策略。
@@ -231,12 +241,14 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 这些 TTL 是实验梯度，不是已批准的生产配置。
 
 **重要成本区分**
+
 - Worker 内部 Cache API 命中依然已经产生入站 Worker invocation；它可以省去后续 D1/R2/CPU 工作，但不消除该 Worker 请求。
 - Cloudflare Workers Cache 的 HIT 仍计入 Workers 请求数，只能免去 HIT 对应的 Worker CPU 执行。
 - Provider 子请求缓存能减少上游读取，但不能让外部用户请求绕过 Worker。
 - 如果通过 Cloudflare 静态资源路由让请求不进入 Worker，才可能同时避免该次 Worker invocation 计费。
 
 **验收**
+
 - [ ] 原始响应字节、Content-Type、ETag 和 304 逻辑一致。
 - [ ] 新版本/当前订阅更新后的传播延迟满足维护者确认的 SLA。
 - [ ] HTML Preview、原始文件、GKD 客户端和 HEAD 请求互不串缓存。
@@ -248,6 +260,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 **目标**：消除已证实的重复读与高扫描查询；不为微小理论收益引入复杂分布式缓存。
 
 **候选排查点**
+
 - 数字订阅文件分发当前先从 KV 读取项目元数据，再读取 Provider 文件；统计同一项目每个请求的 KV 读取是否成为主要消耗。
 - 历史版本读取当前需要 D1 版本索引，项目存在时也需要 KV；Worker Cache API 命中并不能跳过前置查找。评估是否能在不破坏一致性和私有边界的情况下减少重复查询。
 - 历史 R2 读取前会消费 D1 日预算，R2 miss 后还要读取对象、Gzip 解压、校验 SHA-256。分别测量 R2 miss/hit、解压 CPU、D1 行读写。
@@ -256,6 +269,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 - 不假定 KV 跨键事务、强一致锁或读改写原子性。任何缓存或索引更新必须考虑 Cron/Webhook 并发刷新。
 
 **实施原则**
+
 - 先用 Trace / Analytics / D1 Row Metrics 确认 Top N 热路径。
 - 每项优化只修改一个瓶颈，并建立对应单元/集成测试。
 - 避免增加多层缓存、短 TTL 抖动、复杂失效广播或新的付费服务，除非实测 ROI 为正。
@@ -263,6 +277,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 - 保留现有归档预算 fail-closed 约束，不扩大自动预算或启用自动扩容。
 
 **验收**
+
 - [ ] 每 1,000 次同类请求的 KV reads、D1 rows read/written、R2 Class A/B 和 Worker CPU 有对比。
 - [ ] 并发 Cron/Webhook 场景无旧项目快照覆盖新数据。
 - [ ] 历史版本缺块、缺对象、损坏和 SHA 不匹配时仍明确失败，不返回部分文件、不回退 latest。
@@ -275,11 +290,13 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 **目标**：验证分块去重带来的存储节省是否超过新增 R2 操作、D1 元数据、Worker CPU/内存、迁移和维护成本。
 
 **必须先读**
+
 - `AGENTS.md`
 - `docs/engineering/architecture-overview.md`
 - `docs/adr/0001-r2-chunked-storage.md`
 
 **PoC 必须回答**
+
 - 不同订阅、不同版本之间真实相同内容块的占比。
 - FastCDC、固定大小分块或其他算法的候选比较；不预先定案。
 - 块大小、压缩算法、Manifest 格式、D1 Schema、引用关系和幂等策略。
@@ -290,6 +307,7 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 - R2 PUT/GET 数量、D1 rows read/written、Worker CPU/内存与物理存储变化。
 
 **硬约束**
+
 - 所有 R2 文件统一分块，不得按文件类型或大小自行建立例外。
 - 去重必须基于实际内容哈希/已验证的内容身份，不得仅凭 Git Fork 或仓库传承关系推断。
 - R2 Bucket 保持私有，不配置生命周期自动删除；不通过公开域名或公共 Bucket 绕过 Worker 验证。
@@ -316,19 +334,19 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 
 至少同时报告：
 
-| 指标 | 口径 |
-|---|---|
-| Worker invocation / 1,000 requests | 分请求路径、分静态/动态请求统计 |
-| Worker CPU ms / 1,000 requests | 分 P50/P95/P99 或平均值及样本量 |
-| KV operations / 1,000 requests | Reads / Writes / Deletes / Lists 分开 |
-| D1 rows / 1,000 requests | Rows read 与 rows written 分开 |
-| R2 operations / 1,000 requests | Class A / Class B / bytes stored 分开 |
-| Observability GB/day | Logs 与 Traces 采样前后分开 |
-| Cache hit ratio | 标明具体缓存层，不合并 Cache API、Workers Cache、CDN 与 Provider subrequest cache |
-| End-to-end latency | P50/P95/P99；同时标明地理位置、冷/热缓存 |
-| Error rate | 2xx/3xx/4xx/5xx、异常类型、样本量 |
-| Freshness delay | 上游内容变更到订阅用户取到新字节的延迟 |
-| Total cost / 1,000 requests | 按实际套餐、计费周期与免费额度计算 |
+| 指标                               | 口径                                                                              |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| Worker invocation / 1,000 requests | 分请求路径、分静态/动态请求统计                                                   |
+| Worker CPU ms / 1,000 requests     | 分 P50/P95/P99 或平均值及样本量                                                   |
+| KV operations / 1,000 requests     | Reads / Writes / Deletes / Lists 分开                                             |
+| D1 rows / 1,000 requests           | Rows read 与 rows written 分开                                                    |
+| R2 operations / 1,000 requests     | Class A / Class B / bytes stored 分开                                             |
+| Observability GB/day               | Logs 与 Traces 采样前后分开                                                       |
+| Cache hit ratio                    | 标明具体缓存层，不合并 Cache API、Workers Cache、CDN 与 Provider subrequest cache |
+| End-to-end latency                 | P50/P95/P99；同时标明地理位置、冷/热缓存                                          |
+| Error rate                         | 2xx/3xx/4xx/5xx、异常类型、样本量                                                 |
+| Freshness delay                    | 上游内容变更到订阅用户取到新字节的延迟                                            |
+| Total cost / 1,000 requests        | 按实际套餐、计费周期与免费额度计算                                                |
 
 ### 6.2 对照方法
 
@@ -363,13 +381,13 @@ Cloudflare Observability 自 2026-12-01 起按摄入量与存储量计费：
 
 ## 8. 回滚策略
 
-| 变更类型 | 回滚方式 | 回滚后验证 |
-|---|---|---|
-| Static Assets 路由配置 | 恢复原 Worker-first 配置并单独授权部署 | 门户、Admin、API、订阅路径、未知路径与静态资源 |
-| Observability sampling/redaction | 恢复上一版已审计配置并单独授权部署 | Logs、Traces、错误诊断与查询串脱敏状态 |
-| HTTP 缓存 TTL / Cache-Control | 恢复原响应头、TTL 与 Cache key 逻辑 | ETag、304、原始字节、更新传播、Preview/Production |
-| KV/D1 查询与索引 | 代码版本回滚；Schema 变更必须额外准备向后兼容迁移 | 旧版本可读、并发正确、预算和查询行为 |
-| R2 分块 PoC | PoC 不改生产数据；正式迁移需单独执行双格式/回滚设计 | 完整旧对象仍可读取，SHA 与长度验证通过 |
+| 变更类型                         | 回滚方式                                            | 回滚后验证                                        |
+| -------------------------------- | --------------------------------------------------- | ------------------------------------------------- |
+| Static Assets 路由配置           | 恢复原 Worker-first 配置并单独授权部署              | 门户、Admin、API、订阅路径、未知路径与静态资源    |
+| Observability sampling/redaction | 恢复上一版已审计配置并单独授权部署                  | Logs、Traces、错误诊断与查询串脱敏状态            |
+| HTTP 缓存 TTL / Cache-Control    | 恢复原响应头、TTL 与 Cache key 逻辑                 | ETag、304、原始字节、更新传播、Preview/Production |
+| KV/D1 查询与索引                 | 代码版本回滚；Schema 变更必须额外准备向后兼容迁移   | 旧版本可读、并发正确、预算和查询行为              |
+| R2 分块 PoC                      | PoC 不改生产数据；正式迁移需单独执行双格式/回滚设计 | 完整旧对象仍可读取，SHA 与长度验证通过            |
 
 任何需部署的回滚都不是本 Plan 的自动动作；先确认影响和目标环境，再按单独授权执行。
 
